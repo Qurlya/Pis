@@ -47,6 +47,15 @@ header h1 {
     gap: 24px;
 }
 
+.nav__account {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    min-width: 0;
+    margin-inline-start: auto;
+}
+
 .nav__email {
     min-width: 0;
     max-width: 22ch;
@@ -1720,6 +1729,22 @@ footer p {
     }
 }
 
+@media (min-width: 1001px) {
+    .site-header__inner {
+        flex: 1;
+        max-width: none;
+        margin-inline: max(0px, calc((100% - 1100px) / 2)) 0;
+    }
+
+    .site-header .nav {
+        flex: 1;
+    }
+
+    .site-header .nav > a:first-child {
+        margin-inline-start: auto;
+    }
+}
+
 @media (max-width: 1000px) {
     header {
         flex-direction: row;
@@ -1788,6 +1813,11 @@ footer p {
     .nav a:hover,
     .nav a.active {
         background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav__account {
+        max-width: 100%;
+        padding-inline: 10px;
     }
 
     .nav__email {
