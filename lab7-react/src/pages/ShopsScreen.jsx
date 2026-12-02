@@ -2,6 +2,7 @@
 // Полный цикл: загрузка (GET), добавление (POST),
 // редактирование в строке списка (PUT, подраздел 3.7), удаление (DELETE).
 
+import { writeRecord } from '../supabaseClient'
 import { useState, useEffect } from "react"
 
 // адрес сервера указывается полностью — сайт и сервер на разных портах
@@ -41,7 +42,7 @@ function readResponse(response) {
   })
 }
 
-function ShopsScreen() {
+function ShopsScreen({ user }) {
   // список магазинов, полученных с сервера
   const [shops, setShops] = useState([])
   // управляемые поля формы добавления — одним объектом,
@@ -58,8 +59,8 @@ function ShopsScreen() {
     fetch(API_URL)
       .then(readResponse)
       .then(function (data) { setShops(data) })
-      .catch(function () {
-        setError("Не удалось загрузить магазины. Запущен ли сервер на порту 3000?")
+      .catch(function (err) {
+        setError(err.message || "Не удалось загрузить магазины. Запущен ли сервер на порту 3000?")
       })
   }, []) // пустой массив — выполнить один раз, после первого рендера
 
@@ -77,11 +78,7 @@ function ShopsScreen() {
     e.preventDefault() // без этой строки браузер перезагрузил бы страницу
 
     // POST-запрос с данными новой формы
-    fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    })
+    writeRecord(API_URL, "POST", form)
       .then(readResponse)
       // добавляем созданный сервером магазин (уже с id) в список
       .then(function (newShop) {
@@ -94,7 +91,7 @@ function ShopsScreen() {
 
   function handleDelete(id) {
     // DELETE-запрос по адресу конкретного магазина
-    fetch(API_URL + "/" + id, { method: "DELETE" })
+    writeRecord(API_URL + "/" + id, "DELETE")
       .then(function (response) {
         if (!response.ok) {
           throw new Error("Не удалось удалить магазин")
@@ -121,11 +118,7 @@ function ShopsScreen() {
 
   function handleSave(id) {
     // PUT-запрос с обновлёнными данными
-    fetch(API_URL + "/" + id, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(editForm),
-    })
+    writeRecord(API_URL + "/" + id, "PUT", editForm)
       .then(readResponse)
       // заменяем магазин в списке на обновлённый
       .then(function (updatedShop) {
@@ -144,12 +137,12 @@ function ShopsScreen() {
         <span className="section-eyebrow">База данных</span>
         <h2>Магазины</h2>
         <p>
-          Список магазинов ТЦ «Галерея» хранится в PostgreSQL — данные
+          Список магазинов ТЦ «Галерея» хранится в Supabase — данные
           остаются на месте после обновления страницы (F5).
         </p>
       </section>
 
-      <section className="form-section db-form">
+      {user ? <section className="form-section db-form">
         <h3>Добавить магазин</h3>
         <form onSubmit={handleSubmit}>
           <div className="db-form__grid">
@@ -182,7 +175,7 @@ function ShopsScreen() {
             <button type="submit" className="btn">Добавить</button>
           </div>
         </form>
-      </section>
+      </section> : <p>Войдите, чтобы добавить запись</p>}
 
       {error !== "" && <p className="form-status error">{error}</p>}
 
@@ -243,14 +236,14 @@ function ShopsScreen() {
                 </p>
                 {shop.description && <p>{shop.description}</p>}
               </div>
-              <div className="db-item__actions">
+              {user && user.id === shop.user_id && <div className="db-item__actions">
                 <button type="button" className="btn btn-reset" onClick={function () { handleEditClick(shop) }}>
                   Редактировать
                 </button>
                 <button type="button" className="btn btn-danger" onClick={function () { handleDelete(shop.id) }}>
                   Удалить
                 </button>
-              </div>
+              </div>}
             </li>
           )
         })}

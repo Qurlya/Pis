@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 
+import { supabase } from '../supabaseClient'
+
 const navItems = [
   { to: '/', label: 'Главная' },
   { to: '/catalog', label: 'Каталог' },
@@ -9,7 +11,13 @@ const navItems = [
   { to: '/about', label: 'О нас' },
 ]
 
-function Header() {
+function Header({ user }) {
+  const [authError, setAuthError] = useState('')
+  async function signOut() {
+    const { error } = await supabase.auth.signOut()
+    setAuthError(error?.message ?? '')
+    if (!error) closeMenu()
+  }
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 20)
 
@@ -89,6 +97,11 @@ function Header() {
               {item.label}
             </NavLink>
           ))}
+          <span>{user?.email ?? 'Гость'}</span>
+          {user
+            ? <button type="button" className="btn btn-reset" onClick={signOut}>Выйти</button>
+            : <Link to="/login" onClick={closeMenu}>Войти</Link>}
+          {authError && <span role="alert">{authError}</span>}
         </nav>
       </div>
     </header>

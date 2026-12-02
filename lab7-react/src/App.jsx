@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
@@ -15,6 +15,8 @@ import NotFoundPage from './pages/NotFoundPage'
 // ЛР6: страницы с данными из PostgreSQL (через сервер Express)
 import ShopsScreen from './pages/ShopsScreen'
 import PromotionsScreen from './pages/PromotionsScreen'
+import AuthPage from './pages/AuthPage'
+import { supabase } from './supabaseClient'
 import './App.css'
 
 const features = [
@@ -36,6 +38,14 @@ const features = [
 ]
 
 function App() {
+  const [user, setUser] = useState(null)
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
   // Переменная screen из ЛР4 больше не нужна — экран выбирает React Router.
   const [favorites, setFavorites] = useState([])
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -63,9 +73,11 @@ function App() {
   return (
     <>
       <ScrollToTop />
-      <Header />
+      <Header user={user} />
 
       <Routes>
+        <Route path="/register" element={<AuthPage key="register" register />} />
+        <Route path="/login" element={<AuthPage key="login" />} />
         <Route
           path="/"
           element={
@@ -86,8 +98,8 @@ function App() {
         </Route>
         <Route path="/about" element={<AboutPage onOpenModal={openModal} />} />
         {/* ЛР6: два независимых объекта из базы данных */}
-        <Route path="/shops" element={<ShopsScreen />} />
-        <Route path="/promotions" element={<PromotionsScreen />} />
+        <Route path="/shops" element={<ShopsScreen key={user?.id ?? "guest"} user={user} />} />
+        <Route path="/promotions" element={<PromotionsScreen key={user?.id ?? "guest"} user={user} />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 

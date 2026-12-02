@@ -2,6 +2,7 @@
 // Полный цикл: загрузка (GET), добавление (POST),
 // редактирование через модальное окно (PUT, подраздел 3.9), удаление (DELETE).
 
+import { writeRecord } from '../supabaseClient'
 import { useState, useEffect } from "react"
 import PromotionEditModal from "../components/PromotionEditModal"
 
@@ -27,7 +28,7 @@ function readResponse(response) {
   })
 }
 
-function PromotionsScreen() {
+function PromotionsScreen({ user }) {
   // список акций, полученных с сервера
   const [promotions, setPromotions] = useState([])
   // управляемые поля формы добавления
@@ -41,8 +42,8 @@ function PromotionsScreen() {
     fetch(API_URL)
       .then(readResponse)
       .then(function (data) { setPromotions(data) })
-      .catch(function () {
-        setError("Не удалось загрузить акции. Запущен ли сервер на порту 3000?")
+      .catch(function (err) {
+        setError(err.message || "Не удалось загрузить акции. Запущен ли сервер на порту 3000?")
       })
   }, [])
 
@@ -54,11 +55,7 @@ function PromotionsScreen() {
     e.preventDefault() // отменяем перезагрузку страницы
 
     // POST-запрос с данными новой формы
-    fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    })
+    writeRecord(API_URL, "POST", form)
       .then(readResponse)
       .then(function (newPromotion) {
         setPromotions([...promotions, newPromotion])
@@ -70,7 +67,7 @@ function PromotionsScreen() {
 
   function handleDelete(id) {
     // DELETE-запрос по адресу конкретной акции
-    fetch(API_URL + "/" + id, { method: "DELETE" })
+    writeRecord(API_URL + "/" + id, "DELETE")
       .then(function (response) {
         if (!response.ok) {
           throw new Error("Не удалось удалить акцию")
@@ -87,11 +84,7 @@ function PromotionsScreen() {
   // вызывается из модального окна кнопкой «Сохранить»
   function handleModalSave(id, newData) {
     // тот же PUT-запрос, что и при редактировании в строке
-    fetch(API_URL + "/" + id, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(newData),
-    })
+    writeRecord(API_URL + "/" + id, "PUT", newData)
       .then(readResponse)
       .then(function (updatedPromotion) {
         // заменяем акцию в списке на обновлённую
@@ -110,12 +103,12 @@ function PromotionsScreen() {
         <span className="section-eyebrow">База данных</span>
         <h2>Акции</h2>
         <p>
-          Акции и скидки магазинов ТЦ «Галерея» хранятся в PostgreSQL —
+          Акции и скидки магазинов ТЦ «Галерея» хранятся в Supabase —
           данные остаются на месте после обновления страницы (F5).
         </p>
       </section>
 
-      <section className="form-section db-form">
+      {user ? <section className="form-section db-form">
         <h3>Добавить акцию</h3>
         <form onSubmit={handleSubmit}>
           <div className="db-form__grid">
@@ -148,7 +141,7 @@ function PromotionsScreen() {
             <button type="submit" className="btn">Добавить</button>
           </div>
         </form>
-      </section>
+      </section> : <p>Войдите, чтобы добавить запись</p>}
 
       {error !== "" && <p className="form-status error">{error}</p>}
 
@@ -167,14 +160,14 @@ function PromotionsScreen() {
                 </p>
                 {promotion.conditions && <p>{promotion.conditions}</p>}
               </div>
-              <div className="db-item__actions">
+              {user && user.id === promotion.user_id && <div className="db-item__actions">
                 <button type="button" className="btn btn-reset" onClick={function () { setModalPromotion(promotion) }}>
                   Редактировать
                 </button>
                 <button type="button" className="btn btn-danger" onClick={function () { handleDelete(promotion.id) }}>
                   Удалить
                 </button>
-              </div>
+              </div>}
             </li>
           )
         })}
