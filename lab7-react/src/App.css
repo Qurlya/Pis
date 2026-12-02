@@ -42,7 +42,17 @@ header h1 {
 
 .nav {
     display: flex;
+    align-items: center;
+    min-width: 0;
     gap: 24px;
+}
+
+.nav__email {
+    min-width: 0;
+    max-width: 22ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .nav a {
@@ -1710,7 +1720,7 @@ footer p {
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
     header {
         flex-direction: row;
         gap: 0;
@@ -1780,6 +1790,15 @@ footer p {
         background: rgba(255, 255, 255, 0.06);
     }
 
+    .nav__email {
+        padding: 8px 10px;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 760px) {
     .hero {
         min-height: 320px;
         padding: 48px 20px;
@@ -3618,9 +3637,43 @@ footer p + p {
     box-shadow: none;
 }
 
+.shop-hours {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 8px;
+}
+
+.shop-hours label {
+    min-width: 0;
+    font-weight: 600;
+    color: var(--navy);
+}
+
+.shop-hours small {
+    grid-column: 1 / -1;
+}
+
 .db-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    border: 0;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    color: inherit;
     width: min(640px, calc(100vw - 32px));
     text-align: left;
+}
+
+.db-modal::backdrop {
+    background: rgb(10 18 29 / 45%);
+    backdrop-filter: blur(6px);
+}
+
+html:has(.db-modal[open]) {
+    overflow: hidden;
 }
 
 @media (max-width: 640px) {

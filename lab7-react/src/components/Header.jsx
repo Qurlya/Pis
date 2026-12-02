@@ -97,7 +97,7 @@ function Header({ user }) {
               {item.label}
             </NavLink>
           ))}
-          <span>{user?.email ?? 'Гость'}</span>
+          <span className="nav__email" title={user?.email}>{user?.email ?? 'Гость'}</span>
           {user
             ? <button type="button" className="btn btn-reset" onClick={signOut}>Выйти</button>
             : <Link to="/login" onClick={closeMenu}>Войти</Link>}

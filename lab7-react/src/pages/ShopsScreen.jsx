@@ -13,7 +13,8 @@ const emptyShop = {
   name: "",
   category: "",
   floor: "",
-  opening_hours: "",
+  opensAt: "",
+  closesAt: "",
   phone: "",
   description: "",
 }
@@ -21,14 +22,36 @@ const emptyShop = {
 // превращает запись из базы в черновик формы:
 // null (необязательное поле не заполнено) → "", числа → строки
 function toForm(shop) {
+  const hours = shop.opening_hours.match(/^\s*([01]?\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]?\d|2[0-3]):([0-5]\d)\s*$/)
   return {
     name: shop.name,
     category: shop.category,
     floor: String(shop.floor),
-    opening_hours: shop.opening_hours,
+    opensAt: hours ? hours[1].padStart(2, "0") + ":" + hours[2] : "",
+    closesAt: hours ? hours[3].padStart(2, "0") + ":" + hours[4] : "",
+    previousHours: hours ? "" : shop.opening_hours,
     phone: shop.phone ?? "",
     description: shop.description ?? "",
   }
+}
+
+function shopFields({ opensAt, closesAt, previousHours, ...fields }) {
+  const hours = opensAt && closesAt ? opensAt + "–" + closesAt : previousHours
+  return { ...fields, opening_hours: hours }
+}
+
+function ShopHours({ form, onChange }) {
+  return (
+    <div className="shop-hours">
+      <label className="form-field">Открытие
+        <input type="time" name="opensAt" value={form.opensAt} onChange={onChange} required={!form.previousHours || Boolean(form.closesAt)} />
+      </label>
+      <label className="form-field">Закрытие
+        <input type="time" name="closesAt" value={form.closesAt} onChange={onChange} required={!form.previousHours || Boolean(form.opensAt)} />
+      </label>
+      {form.previousHours && <small>Текущий график: {form.previousHours}</small>}
+    </div>
+  )
 }
 
 // разбирает ответ сервера; при коде ошибки (400, 404, 500) бросает исключение
@@ -78,7 +101,7 @@ function ShopsScreen({ user }) {
     e.preventDefault() // без этой строки браузер перезагрузил бы страницу
 
     // POST-запрос с данными новой формы
-    writeRecord(API_URL, "POST", form)
+    writeRecord(API_URL, "POST", shopFields(form))
       .then(readResponse)
       // добавляем созданный сервером магазин (уже с id) в список
       .then(function (newShop) {
@@ -117,8 +140,13 @@ function ShopsScreen({ user }) {
   }
 
   function handleSave(id) {
+    if (!(editForm.opensAt && editForm.closesAt) &&
+        !(editForm.previousHours && !editForm.opensAt && !editForm.closesAt)) {
+      setError("Укажите время открытия и закрытия")
+      return
+    }
     // PUT-запрос с обновлёнными данными
-    writeRecord(API_URL + "/" + id, "PUT", editForm)
+    writeRecord(API_URL + "/" + id, "PUT", shopFields(editForm))
       .then(readResponse)
       // заменяем магазин в списке на обновлённый
       .then(function (updatedShop) {
@@ -158,10 +186,7 @@ function ShopsScreen({ user }) {
               <label className="required" htmlFor="shop-floor">Этаж</label>
               <input id="shop-floor" name="floor" type="number" value={form.floor} onChange={handleFormChange} />
             </div>
-            <div className="form-field">
-              <label className="required" htmlFor="shop-hours">Часы работы</label>
-              <input id="shop-hours" name="opening_hours" placeholder="10:00–22:00" value={form.opening_hours} onChange={handleFormChange} />
-            </div>
+            <ShopHours form={form} onChange={handleFormChange} />
             <div className="form-field">
               <label htmlFor="shop-phone">Телефон</label>
               <input id="shop-phone" name="phone" value={form.phone} onChange={handleFormChange} />
@@ -199,10 +224,7 @@ function ShopsScreen({ user }) {
                     <label>Этаж</label>
                     <input name="floor" type="number" value={editForm.floor} onChange={handleEditChange} />
                   </div>
-                  <div className="form-field">
-                    <label>Часы работы</label>
-                    <input name="opening_hours" value={editForm.opening_hours} onChange={handleEditChange} />
-                  </div>
+                  <ShopHours form={editForm} onChange={handleEditChange} />
                   <div className="form-field">
                     <label>Телефон</label>
                     <input name="phone" value={editForm.phone} onChange={handleEditChange} />
