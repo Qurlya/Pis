@@ -13,8 +13,8 @@ import ProductDetails from './pages/ProductDetails'
 import ProductReviews from './pages/ProductReviews'
 import NotFoundPage from './pages/NotFoundPage'
 // ЛР6: страницы с данными из PostgreSQL (через сервер Express)
-import ShopsScreen from './pages/ShopsScreen'
-import PromotionsScreen from './pages/PromotionsScreen'
+import ShopsPage from './pages/ShopsPage.jsx'
+import PromotionsPage from './pages/PromotionsPage.jsx'
 import './App.css'
 
 const features = [
@@ -86,8 +86,8 @@ function App() {
         </Route>
         <Route path="/about" element={<AboutPage onOpenModal={openModal} />} />
         {/* ЛР6: два независимых объекта из базы данных */}
-        <Route path="/shops" element={<ShopsScreen />} />
-        <Route path="/promotions" element={<PromotionsScreen />} />
+        <Route path="/shops" element={<ShopsPage />} />
+        <Route path="/promotions" element={<PromotionsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
