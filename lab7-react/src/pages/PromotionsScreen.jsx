@@ -8,7 +8,6 @@ import PromotionEditModal from "../components/PromotionEditModal"
 
 const API_URL = "http://localhost:3000/promotions"
 
-// пустая форма: поля совпадают с колонками таблицы promotions
 const emptyPromotion = {
   title: "",
   shop_name: "",
@@ -18,7 +17,6 @@ const emptyPromotion = {
   conditions: "",
 }
 
-// разбирает ответ сервера; при коде ошибки бросает исключение с текстом от сервера
 function readResponse(response) {
   return response.json().then(function (data) {
     if (!response.ok) {
@@ -29,15 +27,11 @@ function readResponse(response) {
 }
 
 function PromotionsScreen({ user }) {
-  // список акций, полученных с сервера
   const [promotions, setPromotions] = useState([])
-  // управляемые поля формы добавления
   const [form, setForm] = useState(emptyPromotion)
-  // акция, открытая в модальном окне (null — окно закрыто)
   const [modalPromotion, setModalPromotion] = useState(null)
   const [error, setError] = useState("")
 
-  // запрос выполняется один раз при открытии страницы
   useEffect(function () {
     fetch(API_URL)
       .then(readResponse)
@@ -52,27 +46,24 @@ function PromotionsScreen({ user }) {
   }
 
   function handleSubmit(e) {
-    e.preventDefault() // отменяем перезагрузку страницы
+    e.preventDefault()
 
-    // POST-запрос с данными новой формы
     writeRecord(API_URL, "POST", form)
       .then(readResponse)
       .then(function (newPromotion) {
         setPromotions([...promotions, newPromotion])
-        setForm(emptyPromotion) // очищаем поля формы
+        setForm(emptyPromotion)
         setError("")
       })
       .catch(function (err) { setError(err.message) })
   }
 
   function handleDelete(id) {
-    // DELETE-запрос по адресу конкретной акции
     writeRecord(API_URL + "/" + id, "DELETE")
       .then(function (response) {
         if (!response.ok) {
           throw new Error("Не удалось удалить акцию")
         }
-        // убираем удалённую акцию из локального списка
         setPromotions(promotions.filter(function (promotion) {
           return promotion.id !== id
         }))
@@ -81,17 +72,14 @@ function PromotionsScreen({ user }) {
       .catch(function (err) { setError(err.message) })
   }
 
-  // вызывается из модального окна кнопкой «Сохранить»
   function handleModalSave(id, newData) {
-    // тот же PUT-запрос, что и при редактировании в строке
     writeRecord(API_URL + "/" + id, "PUT", newData)
       .then(readResponse)
       .then(function (updatedPromotion) {
-        // заменяем акцию в списке на обновлённую
         setPromotions(promotions.map(function (p) {
           return p.id === id ? updatedPromotion : p
         }))
-        setModalPromotion(null) // закрываем окно после сохранения
+        setModalPromotion(null)
         setError("")
       })
       .catch(function (err) { setError(err.message) })
@@ -154,7 +142,6 @@ function PromotionsScreen({ user }) {
                 <h3>{promotion.title}</h3>
                 <p className="db-item__meta">
                   {promotion.shop_name}
-                  {/* min_purchase — NUMERIC, pg присылает его строкой, поэтому Number(...) */}
                   {Number(promotion.min_purchase) > 0 && " · при покупке от " + promotion.min_purchase + " ₽"}
                   {promotion.promo_code && " · промокод " + promotion.promo_code}
                 </p>
@@ -177,7 +164,6 @@ function PromotionsScreen({ user }) {
         <p className="catalog-empty">Акций пока нет — добавьте первую.</p>
       )}
 
-      {/* окно рисуется, только если modalPromotion не null */}
       {modalPromotion && (
         <PromotionEditModal
           promotion={modalPromotion}

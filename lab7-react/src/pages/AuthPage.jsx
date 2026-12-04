@@ -41,7 +41,9 @@ export default function AuthPage({ register = false }) {
           </div>
           <div className="form-buttons">
             <button className="btn" disabled={busy}>{register ? 'Зарегистрироваться' : 'Войти'}</button>
-            <Link to={register ? '/login' : '/register'}>{register ? 'Уже есть аккаунт' : 'Создать аккаунт'}</Link>
+            <Link className="btn btn-reset" to={register ? '/login' : '/register'}>
+              {register ? 'Уже есть аккаунт' : 'Создать аккаунт'}
+            </Link>
           </div>
         </form>
         <p role="status">{message}</p>

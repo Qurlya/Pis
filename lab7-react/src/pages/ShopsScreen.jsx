@@ -5,10 +5,8 @@
 import { writeRecord } from '../supabaseClient'
 import { useState, useEffect } from "react"
 
-// адрес сервера указывается полностью — сайт и сервер на разных портах
 const API_URL = "http://localhost:3000/shops"
 
-// пустая форма: поля совпадают с колонками таблицы shops
 const emptyShop = {
   name: "",
   category: "",
@@ -19,8 +17,6 @@ const emptyShop = {
   description: "",
 }
 
-// превращает запись из базы в черновик формы:
-// null (необязательное поле не заполнено) → "", числа → строки
 function toForm(shop) {
   const hours = shop.opening_hours.match(/^\s*([01]?\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]?\d|2[0-3]):([0-5]\d)\s*$/)
   return {
@@ -54,8 +50,7 @@ function ShopHours({ form, onChange }) {
   )
 }
 
-// разбирает ответ сервера; при коде ошибки (400, 404, 500) бросает исключение
-// с текстом от сервера, чтобы в список не попал объект { error: ... }
+
 function readResponse(response) {
   return response.json().then(function (data) {
     if (!response.ok) {
@@ -66,18 +61,12 @@ function readResponse(response) {
 }
 
 function ShopsScreen({ user }) {
-  // список магазинов, полученных с сервера
   const [shops, setShops] = useState([])
-  // управляемые поля формы добавления — одним объектом,
-  // принцип тот же, что у name/price в подразделе 3.5
   const [form, setForm] = useState(emptyShop)
-  // id магазина в режиме редактирования (null — никто) и черновик
   const [editingId, setEditingId] = useState(null)
   const [editForm, setEditForm] = useState(emptyShop)
-  // текст последней ошибки (сервер не запущен, не заполнены поля и т. п.)
   const [error, setError] = useState("")
 
-  // запрос выполняется один раз при открытии страницы
   useEffect(function () {
     fetch(API_URL)
       .then(readResponse)
@@ -85,41 +74,35 @@ function ShopsScreen({ user }) {
       .catch(function (err) {
         setError(err.message || "Не удалось загрузить магазины. Запущен ли сервер на порту 3000?")
       })
-  }, []) // пустой массив — выполнить один раз, после первого рендера
+  }, [])
 
-  // обновляет одно поле формы добавления по атрибуту name у <input>
   function handleFormChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value })
   }
 
-  // то же для черновика редактирования
   function handleEditChange(e) {
     setEditForm({ ...editForm, [e.target.name]: e.target.value })
   }
 
   function handleSubmit(e) {
-    e.preventDefault() // без этой строки браузер перезагрузил бы страницу
+    e.preventDefault()
 
-    // POST-запрос с данными новой формы
     writeRecord(API_URL, "POST", shopFields(form))
       .then(readResponse)
-      // добавляем созданный сервером магазин (уже с id) в список
       .then(function (newShop) {
         setShops([...shops, newShop])
-        setForm(emptyShop) // очищаем поля формы
+        setForm(emptyShop)
         setError("")
       })
       .catch(function (err) { setError(err.message) })
   }
 
   function handleDelete(id) {
-    // DELETE-запрос по адресу конкретного магазина
     writeRecord(API_URL + "/" + id, "DELETE")
       .then(function (response) {
         if (!response.ok) {
           throw new Error("Не удалось удалить магазин")
         }
-        // убираем удалённый магазин из локального списка
         setShops(shops.filter(function (shop) {
           return shop.id !== id
         }))
@@ -128,13 +111,11 @@ function ShopsScreen({ user }) {
       .catch(function (err) { setError(err.message) })
   }
 
-  // открывает форму редактирования, заполняя черновик текущими данными
   function handleEditClick(shop) {
     setEditingId(shop.id)
     setEditForm(toForm(shop))
   }
 
-  // закрывает форму редактирования без сохранения
   function handleCancel() {
     setEditingId(null)
   }
@@ -145,15 +126,13 @@ function ShopsScreen({ user }) {
       setError("Укажите время открытия и закрытия")
       return
     }
-    // PUT-запрос с обновлёнными данными
     writeRecord(API_URL + "/" + id, "PUT", shopFields(editForm))
       .then(readResponse)
-      // заменяем магазин в списке на обновлённый
       .then(function (updatedShop) {
         setShops(shops.map(function (s) {
           return s.id === id ? updatedShop : s
         }))
-        setEditingId(null) // закрываем форму редактирования
+        setEditingId(null)
         setError("")
       })
       .catch(function (err) { setError(err.message) })
@@ -205,9 +184,7 @@ function ShopsScreen({ user }) {
       {error !== "" && <p className="form-status error">{error}</p>}
 
       <ul className="db-list">
-        {/* перебираем магазины, key обязателен для списка */}
         {shops.map(function (shop) {
-          // для редактируемого магазина — рисуем форму прямо в строке
           if (shop.id === editingId) {
             return (
               <li key={shop.id} className="db-item db-item--editing">
@@ -246,7 +223,6 @@ function ShopsScreen({ user }) {
             )
           }
 
-          // для остальных — обычная строка с кнопками
           return (
             <li key={shop.id} className="db-item">
               <div className="db-item__body">
